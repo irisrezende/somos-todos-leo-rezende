@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filtro de Campanha - Léo Rezende</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- ESTILOS DA PÁGINA (CSS) --- */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: #e5e7eb; /* Fundo cinza claro */
+            color: #06234b; /* Azul escuro principal */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .card {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 500px;
+            padding: 40px 30px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .card h1 {
+            font-size: 28px;
+            font-weight: 900;
+            margin-bottom: 8px;
+            color: #06234b;
+        }
+
+        .card p {
+            font-size: 15px;
+            color: #4b5563;
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        /* Área de upload da imagem */
+        .upload-area {
+            border: 3px dashed #06234b;
+            background-color: rgba(6, 35, 75, 0.05);
+            padding: 40px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-area:hover {
+            background-color: rgba(6, 35, 75, 0.1);
+            border-color: #fbb03b; /* Fica amarelo ao passar o mouse */
+            transform: scale(1.02);
+        }
+
+        .upload-area span {
+            font-size: 16px;
+            font-weight: 900;
+            color: #06234b;
+            margin-top: 10px;
+        }
+
+        /* Esconde o input original de arquivo */
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Container onde a imagem gerada vai aparecer */
+        #resultado-container {
+            display: none; /* Escondido até a foto ser carregada */
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        #canvas-filtro {
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-bottom: 20px;
+        }
+
+        /* Botão de download */
+        .btn-baixar {
+            width: 100%;
+            background-color: #fbb03b; /* Amarelo Léo Rezende */
+            color: #06234b;
+            font-size: 18px;
+            font-weight: 900;
+            padding: 18px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background-color 0.3s ease;
+        }
+
+        .btn-baixar:hover {
+            background-color: #e59a2f; /* Amarelo mais escuro no hover */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>Apoie a Causa</h1>
+        <p>Luta por Moradia e Dignidade</p>
+        
+        <label for="input-foto" class="upload-area" id="label-upload">
+            <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#06234b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+            <span id="texto-upload">TOQUE PARA ESCOLHER SUA FOTO</span>
+            <input type="file" id="input-foto" accept="image/png, image/jpeg, image/jpg">
+        </label>
+
+        <div id="resultado-container">
+            <canvas id="canvas-filtro"></canvas>
+            <button id="btn-baixar" class="btn-baixar">BAIXAR MINHA FOTO</button>
+        </div>
+    </div>
+
+    <script>
+        const inputFoto = document.getElementById('input-foto');
+        const canvas = document.getElementById('canvas-filtro');
+        const ctx = canvas.getContext('2d');
+        const resultadoContainer = document.getElementById('resultado-container');
+        const textoUpload = document.getElementById('texto-upload');
+        const btnBaixar = document.getElementById('btn-baixar');
+
+        let imagemUsuario = new Image();
+
+        // 1. Quando o usuário escolhe uma foto
+        inputFoto.addEventListener('change', function(evento) {
+            const arquivo = evento.target.files[0];
+            if (!arquivo) return;
+
+            const leitor = new FileReader();
+            leitor.onload = function(e) {
+                imagemUsuario.onload = function() {
+                    gerarFiltro();
+                    resultadoContainer.style.display = 'block';
+                    textoUpload.innerText = "TROCAR FOTO";
+                }
+                imagemUsuario.src = e.target.result;
+            }
+            leitor.readAsDataURL(arquivo);
+        });
+
+        // 2. Função principal que desenha o filtro no Canvas
+        function gerarFiltro() {
+            // Define o tamanho final da imagem (1080x1080 - Quadrado perfeito para Instagram/WhatsApp)
+            const tamanho = 1080;
+            canvas.width = tamanho;
+            canvas.height = tamanho;
+
+            // Fundo branco de segurança
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, tamanho, tamanho);
+
+            // Desenha a foto do usuário (cortando para preencher o quadrado)
+            const proporcao = Math.max(tamanho / imagemUsuario.width, tamanho / imagemUsuario.height);
+            const x = (tamanho - imagemUsuario.width * proporcao) / 2;
+            const y = (tamanho - imagemUsuario.height * proporcao) / 2;
+            ctx.drawImage(imagemUsuario, x, y, imagemUsuario.width * proporcao, imagemUsuario.height * proporcao);
+
+            // --- DESENHANDO O LAYOUT DA CAMPANHA ---
+
+            // Altura da barra inferior
+            const alturaBarra = 280;
+            const yBarra = tamanho - alturaBarra;
+
+            // Linha amarela no topo da barra azul
+            ctx.fillStyle = '#fbb03b'; // Amarelo
+            ctx.fillRect(0, yBarra, tamanho, 15);
+
+            // Barra Azul Escura
+            ctx.fillStyle = '#06234b'; // Azul Escuro
+            ctx.fillRect(0, yBarra + 15, tamanho, alturaBarra - 15);
+
+            // --- DESENHANDO O ÍCONE DA CASA (Moradia) ---
+            ctx.save();
+            ctx.translate(60, yBarra + 80); // Posicionamento da casa na barra
+            ctx.scale(1.8, 1.8); // Tamanho da casa
+            
+            ctx.beginPath();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#fbb03b'; // Cor da casa (Amarelo)
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            
+            // Traços da casa
+            ctx.moveTo(25, 0);   // Topo
+            ctx.lineTo(0, 25);   // Telhado Esq
+            ctx.moveTo(25, 0);   
+            ctx.lineTo(50, 25);  // Telhado Dir
+            ctx.moveTo(10, 15);  // Parede Esq
+            ctx.lineTo(10, 50); 
+            ctx.lineTo(40, 50);  // Chão
+            ctx.lineTo(40, 15);  // Parede Dir
+            
+            ctx.stroke();
+            ctx.restore();
+
+            // --- ADICIONANDO OS TEXTOS ---
+            ctx.textAlign = 'left';
+            
+            // Texto "SOMOS TODOS"
+            ctx.font = '900 55px "Montserrat", sans-serif';
+            ctx.fillStyle = '#ffffff'; // Branco
+            ctx.fillText("SOMOS TODOS", 190, yBarra + 120);
+
+            // Texto "LÉO REZENDE"
+            ctx.font = '900 90px "Montserrat", sans-serif';
+            ctx.fillStyle = '#fbb03b'; // Amarelo
+            ctx.fillText("LÉO REZENDE", 185, yBarra + 210);
+        }
+
+        // 3. Função para fazer o download da imagem gerada
+        btnBaixar.addEventListener('click', function() {
+            // Converte o canvas para um link de imagem PNG
+            const dataUrl = canvas.toDataURL('image/png');
+            
+            // Cria um link temporário e simula o clique para baixar
+            const link = document.createElement('a');
+            link.download = 'filtro-leo-rezende.png';
+            link.href = dataUrl;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        });
+    </script>
+</body>
+</html>
